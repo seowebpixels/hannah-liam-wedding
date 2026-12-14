@@ -1,0 +1,10 @@
+---
+// src/pages/timeline.astro
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TimelineSection from '../components/TimelineSection.astro';
+import { weddingConfig } from '../data/wedding';
+---
+
+<BaseLayout title={`Wedding Timeline | ${weddingConfig.coupleNames}`}>
+  <TimelineSection isStandalonePage={true} />
+</BaseLayout>

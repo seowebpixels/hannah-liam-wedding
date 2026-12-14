@@ -1,0 +1,104 @@
+---
+// src/components/MenuSection.astro
+import { menuCourses } from '../data/wedding';
+
+interface Props {
+  isStandalonePage?: boolean;
+}
+const { isStandalonePage = false } = Astro.props;
+---
+
+<section class="section-block" id="menu">
+  <div class="container">
+    <div class="section-heading">
+      <span class="pill-badge">RECEPTION DINING</span>
+      {isStandalonePage ? <h1>Wedding Feast Menu</h1> : <h2>Wedding Feast Menu</h2>}
+      <p>Each guest can select their preferred starter, main course, and dessert when submitting their RSVP.</p>
+    </div>
+
+    <div class="menu-grid">
+      <div class="lavender-card menu-card">
+        <h3>First Course • Starters</h3>
+        <ul>
+          {menuCourses.starters.map((dish) => (
+            <li>
+              <strong>{dish.shortName}</strong>
+              <span>{dish.description}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="lavender-card menu-card">
+        <h3>Second Course • Mains</h3>
+        <ul>
+          {menuCourses.mains.map((dish) => (
+            <li>
+              <strong>{dish.shortName}</strong>
+              <span>{dish.description}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="lavender-card menu-card">
+        <h3>Third Course • Desserts</h3>
+        <ul>
+          {menuCourses.desserts.map((dish) => (
+            <li>
+              <strong>{dish.shortName}</strong>
+              <span>{dish.description}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <div class="section-cta-center">
+      <a href="/rsvp" class="btn-plum">Select Your Meals in RSVP →</a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .menu-card h3 {
+    font-size: 1.55rem;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border-lilac);
+  }
+
+  .menu-card ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .menu-card li strong {
+    display: block;
+    color: var(--plum-deep);
+    font-size: 0.98rem;
+  }
+
+  .menu-card li span {
+    display: block;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  @media (max-width: 860px) {
+    .menu-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,10 @@
+---
+// src/pages/gallery.astro
+import BaseLayout from '../layouts/BaseLayout.astro';
+import GallerySection from '../components/GallerySection.astro';
+import { weddingConfig } from '../data/wedding';
+---
+
+<BaseLayout title={`Photo Gallery | ${weddingConfig.coupleNames}`}>
+  <GallerySection isStandalonePage={true} />
+</BaseLayout>

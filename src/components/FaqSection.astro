@@ -1,0 +1,66 @@
+---
+// src/components/FaqSection.astro
+import { weddingFaqs } from '../data/wedding';
+
+interface Props {
+  altBackground?: boolean;
+  isStandalonePage?: boolean;
+}
+const { altBackground = false, isStandalonePage = false } = Astro.props;
+---
+
+<section class:list={['section-block', { 'alt-tint': altBackground }]} id="faqs">
+  <div class="container">
+    <div class="section-heading">
+      <span class="pill-badge">GUEST QUESTIONS</span>
+      {isStandalonePage ? <h1>Frequently Asked Questions</h1> : <h2>Frequently Asked Questions</h2>}
+      <p>Quick answers to common questions before the big day.</p>
+    </div>
+
+    <div class="faq-list">
+      {weddingFaqs.map((faq, idx) => (
+        <details class="faq-item" open={idx === 0}>
+          <summary class="faq-question">{faq.question}</summary>
+          <p class="faq-answer">{faq.answer}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq-list {
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .faq-item {
+    background: var(--card-white);
+    border: 1px solid var(--border-lilac);
+    border-radius: 18px;
+    padding: 18px 22px;
+    box-shadow: 0 10px 26px rgba(45, 22, 69, 0.05);
+  }
+
+  .faq-question {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--plum-deep);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .faq-question::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-answer {
+    margin: 12px 0 0;
+    font-size: 0.94rem;
+    color: var(--text-muted);
+    line-height: 1.65;
+  }
+</style>

@@ -1,0 +1,293 @@
+---
+// src/components/StorySection.astro
+import { loveStoryMilestones, combinedFullStory } from '../data/wedding';
+
+interface Props {
+  isStandalonePage?: boolean;
+}
+const { isStandalonePage = false } = Astro.props;
+---
+
+<section class="section-block" id="story">
+  <div class="container">
+    <div class="section-heading">
+      <span class="pill-badge">HOW IT ALL BEGAN</span>
+      {isStandalonePage ? <h1>Our Love Story</h1> : <h2>Our Love Story</h2>}
+      <p>
+        Seven years, three cities, countless Sunday coffees, and one unforgettable question under the Stellenbosch stars.
+      </p>
+    </div>
+
+    <div class="story-grid">
+      {loveStoryMilestones.map((item, idx) => (
+        <article
+          class:list={['lavender-card', { 'is-clickable': !isStandalonePage }]}
+          data-story-index={idx}
+          tabindex={!isStandalonePage ? 0 : undefined}
+          role={!isStandalonePage ? 'button' : undefined}
+          aria-label={!isStandalonePage ? `Read story for ${item.title}` : undefined}
+        >
+          <span class="story-year">{item.year} • {item.chapter}</span>
+          <h3>{item.title}</h3>
+          <p>{isStandalonePage ? item.fullStory : item.description}</p>
+          {!isStandalonePage && (
+            <span class="card-read-more">Read Chapter Story →</span>
+          )}
+        </article>
+      ))}
+    </div>
+
+    {isStandalonePage ? (
+      <>
+        <div class="combined-story-box">
+          <span class="pill-badge">{combinedFullStory.eyebrow}</span>
+          <h2>{combinedFullStory.heading}</h2>
+          <p class="combined-subtitle">{combinedFullStory.subtitle}</p>
+          <div class="combined-paragraphs">
+            {combinedFullStory.paragraphs.map((para) => (
+              <p>{para}</p>
+            ))}
+          </div>
+        </div>
+
+        <div class="section-cta-center">
+          <a href="/timeline" class="btn-plum">Next: View Wedding Day Timeline →</a>
+        </div>
+      </>
+    ) : (
+      <div class="section-cta-center">
+        <a href="/story" class="btn-plum-outline">Open Full Story Page</a>
+      </div>
+    )}
+  </div>
+
+  {!isStandalonePage && (
+    <div
+      id="story-chapter-modal"
+      class="story-modal-backdrop hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="story-modal-title"
+    >
+      <div class="story-modal-panel">
+        <div class="story-modal-top">
+          <span id="story-modal-meta" class="story-year"></span>
+          <button
+            type="button"
+            id="story-modal-close"
+            class="story-modal-close"
+            aria-label="Close story"
+          >
+            ✕
+          </button>
+        </div>
+        <h3 id="story-modal-title"></h3>
+        <p id="story-modal-body" class="story-modal-text"></p>
+        <div class="story-modal-actions">
+          <a href="/story" class="btn-plum">Read Full Combined Story</a>
+          <button type="button" id="story-modal-done" class="btn-plum-outline">Close</button>
+        </div>
+      </div>
+    </div>
+  )}
+</section>
+
+<script
+  id="love-story-data"
+  type="application/json"
+  set:html={JSON.stringify(loveStoryMilestones)}
+/>
+
+<script>
+  const storyDataEl = document.getElementById('love-story-data');
+  const stories = storyDataEl ? JSON.parse(storyDataEl.textContent || '[]') : [];
+
+  const modalEl = document.getElementById('story-chapter-modal');
+  const modalMeta = document.getElementById('story-modal-meta');
+  const modalTitle = document.getElementById('story-modal-title');
+  const modalBody = document.getElementById('story-modal-body');
+  const closeBtn = document.getElementById('story-modal-close');
+  const doneBtn = document.getElementById('story-modal-done');
+
+  function openStoryModal(index: number) {
+    const item = stories[index];
+    if (!item || !modalEl) return;
+
+    if (modalMeta) modalMeta.textContent = `${item.year || ''} • ${item.chapter || ''}`.replace(/^ • | • $/g, '');
+    if (modalTitle) modalTitle.textContent = item.title || '';
+    if (modalBody) modalBody.textContent = item.fullStory || item.body || item.description || '';
+    modalEl.classList.remove('hidden');
+  }
+
+  function closeStoryModal() {
+    modalEl?.classList.add('hidden');
+  }
+
+  document.querySelectorAll('.lavender-card.is-clickable').forEach((card) => {
+    const idx = Number((card as HTMLElement).dataset.storyIndex);
+    card.addEventListener('click', () => openStoryModal(idx));
+    card.addEventListener('keydown', (e) => {
+      const ke = e as KeyboardEvent;
+      if (ke.key === 'Enter' || ke.key === ' ') {
+        ke.preventDefault();
+        openStoryModal(idx);
+      }
+    });
+  });
+
+  closeBtn?.addEventListener('click', closeStoryModal);
+  doneBtn?.addEventListener('click', closeStoryModal);
+  modalEl?.addEventListener('click', (e) => {
+    if (e.target === modalEl) closeStoryModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modalEl && !modalEl.classList.contains('hidden')) {
+      closeStoryModal();
+    }
+  });
+</script>
+
+<style>
+  .story-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  .lavender-card.is-clickable {
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .lavender-card.is-clickable:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 36px rgba(45, 22, 69, 0.12);
+  }
+
+  .story-year {
+    display: inline-block;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    color: var(--lavender-accent);
+    margin-bottom: 6px;
+  }
+
+  .lavender-card h3 {
+    font-size: 1.5rem;
+    margin-bottom: 10px;
+  }
+
+  .lavender-card p {
+    margin: 0;
+    font-size: 0.94rem;
+  }
+
+  .card-read-more {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--plum-mid);
+  }
+
+  .combined-story-box {
+    margin-top: 48px;
+    background: var(--card-white);
+    border: 1px solid var(--border-lilac);
+    border-radius: 24px;
+    padding: 36px 32px;
+    box-shadow: 0 16px 40px rgba(45, 22, 69, 0.06);
+  }
+
+  .combined-story-box h2 {
+    margin-top: 10px;
+    margin-bottom: 8px;
+  }
+
+  .combined-subtitle {
+    color: var(--text-muted);
+    margin-bottom: 24px;
+  }
+
+  .combined-paragraphs {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .combined-paragraphs p {
+    margin: 0;
+    font-size: 0.98rem;
+    line-height: 1.75;
+  }
+
+  .story-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(24, 11, 38, 0.72);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 80;
+  }
+
+  .story-modal-panel {
+    background: var(--card-white);
+    border: 1px solid var(--border-lilac);
+    border-radius: 22px;
+    max-width: 620px;
+    width: 100%;
+    padding: 24px 26px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+  }
+
+  .story-modal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .story-modal-close {
+    background: var(--card-lilac);
+    color: var(--plum-deep);
+    border: 1px solid var(--border-lilac);
+    border-radius: 999px;
+    width: 34px;
+    height: 34px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .story-modal-panel h3 {
+    font-size: 1.75rem;
+    margin: 8px 0 12px;
+  }
+
+  .story-modal-text {
+    margin: 0 0 22px;
+    font-size: 0.96rem;
+    line-height: 1.7;
+    color: var(--plum-deep);
+  }
+
+  .story-modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 860px) {
+    .story-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .combined-story-box {
+      padding: 24px 18px;
+    }
+  }
+</style>

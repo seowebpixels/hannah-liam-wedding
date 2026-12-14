@@ -1,11 +1,138 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+// src/pages/index.astro
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import SongPlayer from '../components/SongPlayer.astro';
+import StorySection from '../components/StorySection.astro';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const quickPages = [
+  { title: 'Timeline', subtitle: 'Order of events', href: '/timeline' },
+  { title: 'Menu', subtitle: 'Three-course dinner', href: '/menu' },
+  { title: 'Gallery', subtitle: 'Share & view photos', href: '/gallery' },
+  { title: 'Venue & Map', subtitle: 'Directions & parking', href: '/venue' },
+  { title: 'Registry', subtitle: 'Gifts & wishing well', href: '/registry' },
+  { title: 'FAQs', subtitle: 'Helpful guest info', href: '/faqs' },
+];
 ---
 
-<Layout>
-	<Welcome />
-</Layout>
+<BaseLayout>
+  <Hero galleryUploadHref="/gallery#gallery-upload" />
+  <SongPlayer />
+  <StorySection />
+
+  <section class="home-explore" aria-labelledby="explore-heading">
+    <div class="explore-inner">
+      <p class="explore-eyebrow">Everything You Need</p>
+      <h2 id="explore-heading">Wedding Details &amp; RSVP</h2>
+
+      <div class="explore-grid">
+        {quickPages.map((page) => (
+          <a href={page.href} class="explore-card">
+            <span class="explore-title">{page.title}</span>
+            <span class="explore-sub">{page.subtitle}</span>
+          </a>
+        ))}
+      </div>
+
+      <div class="explore-rsvp-wrap">
+        <a href="/rsvp" class="explore-rsvp-btn">Confirm Your RSVP</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .home-explore {
+    padding: 56px 16px 72px;
+    background: var(--bg-soft, #f6f2fc);
+    border-top: 1px solid var(--border-lilac);
+  }
+
+  .explore-inner {
+    max-width: 920px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .explore-eyebrow {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--lavender-accent);
+    margin: 0 0 6px;
+  }
+
+  .explore-inner h2 {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    color: var(--plum-deep);
+    margin: 0 0 28px;
+  }
+
+  .explore-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .explore-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 18px 14px;
+    background: #ffffff;
+    border: 1px solid var(--border-lilac);
+    border-radius: 14px;
+    text-decoration: none;
+    transition: transform 0.18s ease, border-color 0.18s ease;
+  }
+
+  .explore-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--lavender-accent);
+  }
+
+  .explore-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--plum-deep);
+  }
+
+  .explore-sub {
+    font-size: 0.82rem;
+    color: var(--plum-mid, #5b4372);
+  }
+
+  .explore-rsvp-wrap {
+    margin-top: 28px;
+  }
+
+  .explore-rsvp-btn {
+    display: inline-block;
+    background: var(--plum-deep);
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    padding: 12px 32px;
+    border-radius: 999px;
+    transition: background 0.2s ease;
+  }
+
+  .explore-rsvp-btn:hover {
+    background: var(--plum-mid);
+  }
+
+  @media (max-width: 680px) {
+    .explore-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .explore-card {
+      padding: 16px 10px;
+    }
+  }
+</style>

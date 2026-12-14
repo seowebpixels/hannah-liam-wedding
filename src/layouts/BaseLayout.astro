@@ -1,0 +1,141 @@
+---
+// src/layouts/BaseLayout.astro
+import '../styles/global.css';
+import Navbar from '../components/Navbar.astro';
+import Footer from '../components/Footer.astro';
+import { weddingConfig } from '../data/wedding';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const coupleNames = weddingConfig?.coupleNames ?? 'Hannah & Liam';
+const weddingDateDisplay = weddingConfig?.weddingDateDisplay ?? '11 APRIL 2027';
+const venueName = weddingConfig?.venueName ?? 'Laurent Estate & Gardens';
+const ogImage =
+  weddingConfig?.ogImage ??
+  'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&h=630&q=80';
+
+const {
+  title = `${coupleNames} | Wedding Invitation — ${weddingDateDisplay}`,
+  description = `You are warmly invited to celebrate the wedding of ${coupleNames} on ${weddingDateDisplay} at ${venueName}. View our schedule, menu, venue details, and RSVP online.`,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+
+    <!-- Open Graph / WhatsApp Rich Link Preview Tags -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={`${coupleNames} Wedding`} />
+    <meta property="og:title" content={`You're Invited: The Wedding of ${coupleNames}`} />
+    <meta
+      property="og:description"
+      content={`Join us on ${weddingDateDisplay} at ${venueName}. Tap to view the timeline, choose your menu, and RSVP online.`}
+    />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Messaging Card Fallback -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={`You're Invited: The Wedding of ${coupleNames}`} />
+    <meta
+      name="twitter:description"
+      content={`Join us on ${weddingDateDisplay} at ${venueName}. Tap to view the schedule and RSVP.`}
+    />
+    <meta name="twitter:image" content={ogImage} />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body>
+    <Navbar />
+
+    <main>
+      <slot />
+    </main>
+
+    <Footer />
+
+    <!-- Toast Notification for Copy Link -->
+    <div id="toast-banner" class="toast-banner hidden" role="status"></div>
+
+    <!-- Global WhatsApp Share & Copy Link Handler -->
+    <script
+      id="global-wedding-meta"
+      type="application/json"
+      set:html={JSON.stringify({
+        coupleNames,
+        weddingDateDisplay,
+        venueName,
+      })}
+    />
+
+    <script>
+      const metaEl = document.getElementById('global-wedding-meta');
+      const meta = metaEl ? JSON.parse(metaEl.textContent || '{}') : {};
+      const toastEl = document.getElementById('toast-banner');
+
+      function showToast(msg: string) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        setTimeout(() => toastEl.classList.add('hidden'), 3200);
+      }
+
+      document.querySelectorAll('.js-wa-share').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const shareUrl = window.location.href;
+          const couple = meta.coupleNames || 'Hannah & Liam';
+          const date = meta.weddingDateDisplay || '11 APRIL 2027';
+          const venue = meta.venueName || 'Laurent Estate & Gardens';
+          const message = `You're invited to the wedding of ${couple} on ${date} at ${venue}! 💜\n\nView our schedule, menu & RSVP here:\n${shareUrl}`;
+          const waLink = `https://wa.me/?text=${encodeURIComponent(message)}`;
+          window.open(waLink, '_blank', 'noopener,noreferrer');
+        });
+      });
+
+      document.querySelectorAll('.js-copy-link').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(window.location.href);
+            showToast('Invitation link copied! Ready to paste in WhatsApp.');
+          } catch {
+            showToast('Copy the URL from your browser address bar to share.');
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .toast-banner {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--plum-deep);
+    color: #ffffff;
+    padding: 11px 20px;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    z-index: 70;
+  }
+</style>

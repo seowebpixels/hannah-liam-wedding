@@ -1,0 +1,125 @@
+---
+// src/components/Footer.astro
+import { weddingConfig } from '../data/wedding';
+
+const coupleLabel = weddingConfig?.coupleNames ?? 'Hannah & Liam';
+const dateDisplay = weddingConfig?.weddingDateDisplay ?? '11 APRIL 2027';
+const venueName = weddingConfig?.venueName ?? 'Laurent Estate & Gardens';
+
+const emailSubject = encodeURIComponent(`You're Invited: ${coupleLabel}'s Wedding (${dateDisplay})`);
+const emailBodyBase = `Join us to celebrate ${coupleLabel} on ${dateDisplay} at ${venueName}.\n\nView the invitation & RSVP here: `;
+---
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <p class="footer-couple">{coupleLabel} • {dateDisplay}</p>
+    <p class="footer-venue">{venueName} • We can't wait to celebrate with you!</p>
+
+    <div class="footer-actions">
+      <button type="button" class="btn-whatsapp js-wa-share">
+        Share Invitation via WhatsApp
+      </button>
+      <a
+        id="footer-email-share"
+        href={`mailto:?subject=${emailSubject}&body=${encodeURIComponent(emailBodyBase)}`}
+        class="btn-email-share"
+      >
+        Share via Email
+      </a>
+    </div>
+
+    <div class="footer-divider"></div>
+
+    <p class="footer-credit">
+      Digital Wedding Invitation crafted by
+      <a href="https://webdesignpros.co.za" target="_blank" rel="noopener noreferrer">
+        Web Design Pros
+      </a>
+    </p>
+  </div>
+</footer>
+
+<script>
+  const emailShareLink = document.getElementById('footer-email-share') as HTMLAnchorElement | null;
+  if (emailShareLink) {
+    const couple = emailShareLink.dataset.couple || 'Hannah & Liam';
+    const subject = encodeURIComponent(`You're Invited: ${couple}'s Wedding`);
+    const body = encodeURIComponent(
+      `Join us to celebrate ${couple}'s wedding!\n\nView the invitation & RSVP here: ${window.location.href}`
+    );
+    emailShareLink.href = `mailto:?subject=${subject}&body=${body}`;
+  }
+</script>
+
+<style>
+  .site-footer {
+    background: var(--plum-deep);
+    color: #ffffff;
+    padding: 44px 20px 32px;
+    text-align: center;
+  }
+
+  .footer-inner {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  .footer-couple {
+    margin: 0 0 6px;
+    font-size: 1.55rem;
+    font-family: var(--font-display, Georgia, serif);
+  }
+
+  .footer-venue {
+    margin: 0 0 22px;
+    font-size: 0.9rem;
+    color: var(--lavender-soft, #ddd6fe);
+  }
+
+  .footer-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn-email-share {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .btn-email-share:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.6);
+  }
+
+  .footer-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.14);
+    margin: 28px 0 18px;
+  }
+
+  .footer-credit {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--lavender-soft, #ddd6fe);
+  }
+
+  .footer-credit a {
+    color: #ffffff;
+    font-weight: 700;
+    text-decoration: underline;
+  }
+</style>

@@ -1,0 +1,197 @@
+---
+// src/components/VenueSection.astro
+import { weddingConfig, guestLogistics } from '../data/wedding';
+
+interface Props {
+  altBackground?: boolean;
+  isStandalonePage?: boolean;
+}
+const { altBackground = false, isStandalonePage = false } = Astro.props;
+---
+
+<section class:list={['section-block', { 'alt-tint': altBackground }]} id="venue">
+  <div class="container">
+    <div class="section-heading">
+      <span class="pill-badge">CEREMONY &amp; RECEPTION</span>
+      {isStandalonePage ? <h1>Venue &amp; Guest Details</h1> : <h2>Venue &amp; Guest Details</h2>}
+      <p>{weddingConfig.venueName} — {weddingConfig.venueAddress}</p>
+    </div>
+
+    <div class="logistics-grid">
+      {guestLogistics.map((item) => (
+        <article class="logistics-card">
+          <h3>{item.title}</h3>
+          <p>{item.detail}</p>
+        </article>
+      ))}
+    </div>
+
+    <div class="map-card">
+      <div class="map-header">
+        <div>
+          <span class="map-eyebrow">LOCATION &amp; DIRECTIONS</span>
+          <h3>{weddingConfig.venueName}</h3>
+          <p class="map-address">{weddingConfig.venueAddress}</p>
+        </div>
+        <div class="map-actions">
+          <a
+            href={weddingConfig.venueGoogleMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-plum"
+          >
+            Open in Google Maps
+          </a>
+          <button
+            type="button"
+            id="copy-venue-address-btn"
+            class="btn-plum-outline"
+            data-address={weddingConfig.venueAddress}
+          >
+            Copy Address
+          </button>
+          <span id="copy-address-status" class="copy-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="map-frame-wrap">
+        <iframe
+          src={weddingConfig.venueMapEmbedUrl}
+          title={`Map of ${weddingConfig.venueName}`}
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const copyAddrBtn = document.getElementById('copy-venue-address-btn');
+  const copyAddrStatus = document.getElementById('copy-address-status');
+
+  copyAddrBtn?.addEventListener('click', async () => {
+    const addr = copyAddrBtn.dataset.address || '';
+    if (!addr) return;
+
+    try {
+      await navigator.clipboard.writeText(addr);
+      if (copyAddrStatus) copyAddrStatus.textContent = 'Address copied!';
+    } catch {
+      if (copyAddrStatus) copyAddrStatus.textContent = addr;
+    }
+  });
+</script>
+
+<style>
+  .logistics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  .logistics-card {
+    background: var(--card-white);
+    border: 1px solid var(--border-lilac);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 12px 30px rgba(45, 22, 69, 0.05);
+  }
+
+  .logistics-card h3 {
+    font-size: 1.35rem;
+    margin-bottom: 8px;
+  }
+
+  .logistics-card p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .map-card {
+    margin-top: 24px;
+    background: var(--card-white);
+    border: 1px solid var(--border-lilac);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 14px 34px rgba(45, 22, 69, 0.06);
+  }
+
+  .map-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .map-eyebrow {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--plum-mid);
+    background: var(--card-lilac);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+
+  .map-header h3 {
+    font-size: 1.5rem;
+    margin: 0 0 4px;
+  }
+
+  .map-address {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  .map-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .copy-status {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--plum-mid);
+  }
+
+  .map-frame-wrap {
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border-lilac);
+    background: var(--bg-lavender);
+    aspect-ratio: 16 / 9;
+    min-height: 280px;
+  }
+
+  .map-frame-wrap iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+
+  @media (max-width: 860px) {
+    .logistics-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .map-card {
+      padding: 18px;
+    }
+
+    .map-frame-wrap {
+      aspect-ratio: 4 / 3;
+    }
+  }
+</style>

@@ -1,0 +1,83 @@
+---
+// src/components/SongPlayer.astro
+import { songConfig } from '../data/wedding';
+---
+
+<section class="song-section" id="song">
+  <div class="container">
+    <div class="song-card">
+      <div class="song-info">
+        <span class="pill-badge">{songConfig.badge}</span>
+        <h2>{songConfig.title}</h2>
+        <p>{songConfig.subtitle}</p>
+      </div>
+      <div class="song-controls">
+        <button type="button" id="song-toggle-btn" class="btn-plum-outline" aria-pressed="false">
+          <span id="song-btn-icon">▶</span>
+          <span id="song-btn-label">Play Song</span>
+        </button>
+      </div>
+      <audio id="wedding-audio" src="/audio/halo-beyoncé.mp3" preload="metadata"></audio>
+    </div>
+  </div>
+</section>
+
+<script>
+  const audioEl = document.getElementById('wedding-audio') as HTMLAudioElement | null;
+  const songBtn = document.getElementById('song-toggle-btn');
+  const songIcon = document.getElementById('song-btn-icon');
+  const songLabel = document.getElementById('song-btn-label');
+
+  function setPlayingState(playing: boolean) {
+    songBtn?.setAttribute('aria-pressed', String(playing));
+    if (songIcon) songIcon.textContent = playing ? '❚❚' : '▶';
+    if (songLabel) songLabel.textContent = playing ? 'Pause Song' : 'Play Song';
+  }
+
+  songBtn?.addEventListener('click', async () => {
+    if (!audioEl) return;
+    if (audioEl.paused) {
+      try {
+        await audioEl.play();
+        setPlayingState(true);
+      } catch {
+        setPlayingState(false);
+      }
+    } else {
+      audioEl.pause();
+      setPlayingState(false);
+    }
+  });
+
+  audioEl?.addEventListener('ended', () => setPlayingState(false));
+</script>
+
+<style>
+  .song-section {
+    padding: 0 0 32px;
+  }
+
+  .song-card {
+    background: var(--card-white);
+    border: 1px solid var(--border-lilac);
+    border-radius: 20px;
+    padding: 24px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    box-shadow: 0 12px 30px rgba(45, 22, 69, 0.05);
+  }
+
+  .song-info h2 {
+    font-size: 1.55rem;
+    margin: 4px 0;
+  }
+
+  .song-info p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+</style>

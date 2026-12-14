@@ -1,0 +1,10 @@
+---
+// src/pages/rsvp.astro
+import BaseLayout from '../layouts/BaseLayout.astro';
+import RsvpSection from '../components/RsvpSection.astro';
+import { weddingConfig } from '../data/wedding';
+---
+
+<BaseLayout title={`RSVP & Meal Selection | ${weddingConfig.coupleNames}`}>
+  <RsvpSection isStandalonePage={true} />
+</BaseLayout>

@@ -1,0 +1,12 @@
+---
+// src/pages/story.astro
+import BaseLayout from '../layouts/BaseLayout.astro';
+import StorySection from '../components/StorySection.astro';
+import SongPlayer from '../components/SongPlayer.astro';
+import { weddingConfig } from '../data/wedding';
+---
+
+<BaseLayout title={`Our Story | ${weddingConfig?.coupleNames ?? 'Hannah & Liam'}`}>
+  <StorySection isStandalonePage={true} />
+  <SongPlayer />
+</BaseLayout>

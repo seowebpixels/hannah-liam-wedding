@@ -1,0 +1,181 @@
+---
+// src/components/Navbar.astro
+import { weddingConfig } from '../data/wedding';
+
+const currentPath = Astro.url.pathname;
+const navItems = [
+  { label: 'Home', href: '/' },
+  { label: 'Our Story', href: '/story' },
+  { label: 'Timeline', href: '/timeline' },
+  { label: 'Menu', href: '/menu' },
+  { label: 'Gallery', href: '/gallery' },
+  { label: 'Venue', href: '/venue' },
+  { label: 'Registry', href: '/registry' },
+  { label: 'FAQs', href: '/faqs' },
+];
+
+const coupleLabel = weddingConfig?.coupleNames ?? 'Hannah & Liam';
+const monogramFirst =
+  weddingConfig?.monogram?.first ??
+  weddingConfig?.couple?.first?.[0] ??
+  'H';
+const monogramSecond =
+  weddingConfig?.monogram?.second ??
+  weddingConfig?.couple?.second?.[0] ??
+  'L';
+---
+
+<header class="site-header">
+  <div class="nav-inner">
+    <a href="/" class="monogram" aria-label={`${coupleLabel} Home`}>
+      {monogramFirst} <span>&amp;</span> {monogramSecond}
+    </a>
+
+    <nav class="nav-links" aria-label="Wedding Pages">
+      <div class="nav-grid">
+        {navItems.map((item) => (
+          <a
+            href={item.href}
+            class:list={[{ active: currentPath === item.href }]}
+          >
+            {item.label}
+          </a>
+        ))}
+      </div>
+      <a
+        href="/rsvp"
+        class:list={['nav-rsvp-pill', { active: currentPath === '/rsvp' }]}
+      >
+        RSVP
+      </a>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: rgba(246, 242, 252, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-lilac);
+  }
+
+  .nav-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .monogram {
+    font-size: 1.55rem;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--plum-deep);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .monogram span {
+    font-style: italic;
+    color: var(--lavender-accent);
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 12px 16px;
+    justify-content: flex-end;
+  }
+
+  .nav-grid {
+    display: flex;
+    align-items: center;
+    gap: 10px 16px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .nav-grid a {
+    text-decoration: none;
+    color: var(--plum-deep);
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+
+  .nav-grid a:hover,
+  .nav-grid a.active {
+    color: var(--lavender-accent);
+  }
+
+  .nav-rsvp-pill {
+    text-decoration: none;
+    background: var(--plum-deep);
+    color: #ffffff !important;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 6px 16px;
+    border-radius: 999px;
+    white-space: nowrap;
+    transition: background 0.2s ease;
+  }
+
+  .nav-rsvp-pill:hover,
+  .nav-rsvp-pill.active {
+    background: var(--plum-mid);
+  }
+
+  /* Mobile 4-tier stack: Row 1 (4 links) -> Row 2 (4 links) -> Row 3 (RSVP) -> Row 4 (H & L) */
+  @media (max-width: 680px) {
+    .site-header {
+      position: relative;
+    }
+
+    .nav-inner {
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 12px 12px;
+      gap: 8px;
+    }
+
+    .nav-links {
+      display: contents;
+    }
+
+    .nav-grid {
+      order: 1;
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px 4px;
+      text-align: center;
+    }
+
+    .nav-grid a {
+      font-size: 0.78rem;
+      padding: 2px 0;
+    }
+
+    .nav-rsvp-pill {
+      order: 2;
+      margin-top: 2px;
+      padding: 6px 26px;
+      font-size: 0.82rem;
+    }
+
+    .monogram {
+      order: 3;
+      margin-top: 2px;
+      font-size: 1.45rem;
+      line-height: 1.1;
+    }
+  }
+</style>

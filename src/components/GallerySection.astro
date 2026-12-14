@@ -1,0 +1,778 @@
+---
+// src/components/GallerySection.astro
+import { galleryPhotos } from '../data/wedding';
+
+interface Props {
+  altBackground?: boolean;
+  isStandalonePage?: boolean;
+}
+const { altBackground = false, isStandalonePage = false } = Astro.props;
+---
+
+<section class:list={['section-block', { 'alt-tint': altBackground }]} id="gallery">
+  <div class="container">
+    <div class="section-heading">
+      <span class="pill-badge">ENGAGEMENT MEMORIES &amp; GUEST SNAPSHOTS</span>
+      {isStandalonePage ? <h1>Photo Gallery</h1> : <h2>Photo Gallery</h2>}
+      <p>Tap any photo to view it full size and download, or share your own snapshots below.</p>
+    </div>
+
+    <!-- Mobile-First Guest Photo Upload Box -->
+    <div class="upload-card" id="gallery-upload">
+      <div class="upload-copy">
+        <span class="upload-tag">GUEST PHOTO UPLOAD • MAX 6 MB</span>
+        <h3>Share Your Photos With Us</h3>
+        <p>
+          Upload photos from your device or snap a fresh picture with your camera. Images over 6 MB are automatically kept under 6 MB for fast mobile loading.
+        </p>
+      </div>
+
+      <div class="upload-controls">
+        <div class="upload-btn-row">
+          <label for="gallery-upload-input" class="btn-plum upload-trigger-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span>Upload</span>
+          </label>
+          <input
+            type="file"
+            id="gallery-upload-input"
+            accept="image/*"
+            multiple
+            class="visually-hidden-input"
+          />
+
+          <label for="gallery-camera-input" class="btn-plum-outline upload-trigger-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span>Take Pic</span>
+          </label>
+          <input
+            type="file"
+            id="gallery-camera-input"
+            accept="image/*"
+            capture="environment"
+            class="visually-hidden-input"
+          />
+        </div>
+
+        <p id="upload-status-msg" class="upload-status" role="status" aria-live="polite">
+          Ready — select up to 6 MB per photo.
+        </p>
+      </div>
+    </div>
+
+    <!-- Guest Uploaded Previews (Demo Local Storage) -->
+    <div id="guest-uploads-wrap" class="guest-uploads-wrap hidden">
+      <div class="guest-uploads-header">
+        <h3>Recently Added Guest Photos</h3>
+        <button type="button" id="clear-guest-photos-btn" class="clear-photos-btn">
+          Clear Test Photos
+        </button>
+      </div>
+      <div id="guest-uploads-grid" class="gallery-grid"></div>
+    </div>
+
+    <!-- Couple's Gallery -->
+    <div class="gallery-grid" id="couple-gallery-grid">
+      {galleryPhotos.map((photo, idx) => (
+        <figure
+          class="gallery-frame js-lightbox-photo"
+          data-full-src={photo.src}
+          data-caption={photo.caption}
+          data-filename={`wedding-photo-${idx + 1}.jpg`}
+          tabindex="0"
+          role="button"
+          aria-label={`View full size: ${photo.caption}`}
+        >
+          <img src={photo.src} alt={photo.alt} loading="lazy" />
+          <figcaption>{photo.caption}</figcaption>
+        </figure>
+      ))}
+    </div>
+  </div>
+
+  <!-- Full-View Lightbox Modal with Prev/Next & Download -->
+  <div id="photo-lightbox" class="lightbox-backdrop hidden" role="dialog" aria-modal="true" aria-label="Full size photo viewer">
+    <div class="lightbox-panel">
+      <div class="lightbox-top">
+        <div class="lightbox-title-group">
+          <p id="lightbox-caption" class="lightbox-caption"></p>
+          <span id="lightbox-counter" class="lightbox-counter"></span>
+        </div>
+        <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Close photo viewer">✕</button>
+      </div>
+
+      <div class="lightbox-stage">
+        <img id="lightbox-img" src="" alt="" />
+      </div>
+
+      <div class="lightbox-actions">
+        <div class="lightbox-nav-group">
+          <button type="button" id="lightbox-prev-btn" class="btn-plum-outline" aria-label="Previous photo">
+            ← Prev
+          </button>
+          <button type="button" id="lightbox-next-btn" class="btn-plum-outline" aria-label="Next photo">
+            Next →
+          </button>
+        </div>
+        <button type="button" id="lightbox-download-btn" class="btn-plum">
+          Download Photo
+        </button>
+        <span id="lightbox-download-status" class="lightbox-dl-status" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const MAX_BYTES = 6 * 1024 * 1024; // 6 MB
+  const MAX_EDGE = 2800;
+  const GUEST_PHOTOS_KEY = 'wdp_wedding_demo_guest_photos_v1';
+
+  const uploadInput = document.getElementById('gallery-upload-input') as HTMLInputElement | null;
+  const cameraInput = document.getElementById('gallery-camera-input') as HTMLInputElement | null;
+  const statusEl = document.getElementById('upload-status-msg');
+  const uploadsWrap = document.getElementById('guest-uploads-wrap');
+  const uploadsGrid = document.getElementById('guest-uploads-grid');
+  const clearBtn = document.getElementById('clear-guest-photos-btn');
+
+  // Lightbox elements
+  const lightboxEl = document.getElementById('photo-lightbox');
+  const lightboxImg = document.getElementById('lightbox-img') as HTMLImageElement | null;
+  const lightboxCaption = document.getElementById('lightbox-caption');
+  const lightboxCounter = document.getElementById('lightbox-counter');
+  const lightboxClose = document.getElementById('lightbox-close');
+  const lightboxPrevBtn = document.getElementById('lightbox-prev-btn');
+  const lightboxNextBtn = document.getElementById('lightbox-next-btn');
+  const lightboxDownloadBtn = document.getElementById('lightbox-download-btn') as HTMLButtonElement | null;
+  const lightboxDlStatus = document.getElementById('lightbox-download-status');
+
+  let activePhoto: { src: string; caption: string; filename: string } | null = null;
+  let currentLightboxIndex = -1;
+
+  interface StoredGuestPhoto {
+    id: string;
+    dataUrl: string;
+    name: string;
+    sizeMB: string;
+  }
+
+  function setStatus(msg: string, isError = false) {
+    if (!statusEl) return;
+    statusEl.textContent = msg;
+    statusEl.classList.toggle('is-error', isError);
+  }
+
+  function getLightboxFrames(): HTMLElement[] {
+    return Array.from(document.querySelectorAll('.js-lightbox-photo'));
+  }
+
+  function openLightbox(src: string, caption: string, filename: string, index = -1, total = 0) {
+    activePhoto = { src, caption, filename };
+    if (lightboxImg) {
+      lightboxImg.src = src;
+      lightboxImg.alt = caption;
+    }
+    if (lightboxCaption) lightboxCaption.textContent = caption;
+    if (lightboxCounter) {
+      lightboxCounter.textContent = index >= 0 && total > 0 ? `${index + 1} of ${total}` : '';
+    }
+    if (lightboxDlStatus) lightboxDlStatus.textContent = '';
+    lightboxEl?.classList.remove('hidden');
+  }
+
+  function openLightboxAtIndex(index: number) {
+    const frames = getLightboxFrames();
+    if (frames.length === 0) return;
+
+    currentLightboxIndex = ((index % frames.length) + frames.length) % frames.length;
+    const frame = frames[currentLightboxIndex];
+    const src = frame.dataset.fullSrc || '';
+    const caption = frame.dataset.caption || 'Wedding Photo';
+    const filename = frame.dataset.filename || 'wedding-photo.jpg';
+
+    if (src) {
+      openLightbox(src, caption, filename, currentLightboxIndex, frames.length);
+    }
+  }
+
+  function stepLightbox(delta: number) {
+    if (currentLightboxIndex < 0) return;
+    openLightboxAtIndex(currentLightboxIndex + delta);
+  }
+
+  function closeLightbox() {
+    lightboxEl?.classList.add('hidden');
+    if (lightboxImg) lightboxImg.src = '';
+    activePhoto = null;
+    currentLightboxIndex = -1;
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    const frame = target?.closest('.js-lightbox-photo') as HTMLElement | null;
+    if (!frame) return;
+
+    const frames = getLightboxFrames();
+    const index = frames.indexOf(frame);
+    if (index >= 0) {
+      openLightboxAtIndex(index);
+    } else {
+      const src = frame.dataset.fullSrc || '';
+      const caption = frame.dataset.caption || 'Wedding Photo';
+      const filename = frame.dataset.filename || 'wedding-photo.jpg';
+      if (src) openLightbox(src, caption, filename);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const isLightboxOpen = !lightboxEl?.classList.contains('hidden');
+
+    if (isLightboxOpen) {
+      if (e.key === 'Escape') {
+        closeLightbox();
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepLightbox(-1);
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepLightbox(1);
+        return;
+      }
+    }
+
+    if (e.key === 'Enter' || e.key === ' ') {
+      const active = document.activeElement as HTMLElement | null;
+      if (active?.classList.contains('js-lightbox-photo')) {
+        e.preventDefault();
+        const frames = getLightboxFrames();
+        const index = frames.indexOf(active);
+        if (index >= 0) {
+          openLightboxAtIndex(index);
+        }
+      }
+    }
+  });
+
+  lightboxPrevBtn?.addEventListener('click', () => stepLightbox(-1));
+  lightboxNextBtn?.addEventListener('click', () => stepLightbox(1));
+  lightboxClose?.addEventListener('click', closeLightbox);
+  lightboxEl?.addEventListener('click', (e) => {
+    if (e.target === lightboxEl) closeLightbox();
+  });
+
+  function sanitizeFilename(name: string) {
+    const clean = name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    return /\.(jpg|jpeg|png|webp)$/i.test(clean) ? clean : `${clean}.jpg`;
+  }
+
+  lightboxDownloadBtn?.addEventListener('click', async () => {
+    if (!activePhoto?.src) return;
+    const filename = sanitizeFilename(activePhoto.filename);
+
+    if (lightboxDlStatus) lightboxDlStatus.textContent = 'Preparing download...';
+
+    try {
+      const response = await fetch(activePhoto.src);
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+      if (lightboxDlStatus) lightboxDlStatus.textContent = `Downloaded ${filename}`;
+    } catch {
+      const link = document.createElement('a');
+      link.href = activePhoto.src;
+      link.download = filename;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      if (lightboxDlStatus) lightboxDlStatus.textContent = 'Opened image in new tab to save.';
+    }
+  });
+
+  function loadImageFromFile(file: File): Promise<HTMLImageElement> {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Could not read image'));
+      };
+      img.src = url;
+    });
+  }
+
+  function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
+    return new Promise((resolve) => {
+      canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+    });
+  }
+
+  async function ensureUnder6MB(file: File): Promise<{ blob: Blob; compressed: boolean }> {
+    if (file.size <= MAX_BYTES) {
+      return { blob: file, compressed: false };
+    }
+
+    const img = await loadImageFromFile(file);
+    let { width, height } = img;
+
+    if (width > MAX_EDGE || height > MAX_EDGE) {
+      if (width >= height) {
+        height = Math.round((height * MAX_EDGE) / width);
+        width = MAX_EDGE;
+      } else {
+        width = Math.round((width * MAX_EDGE) / height);
+        height = MAX_EDGE;
+      }
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const qualities = [0.92, 0.86, 0.8, 0.74];
+    for (const q of qualities) {
+      const blob = await canvasToBlob(canvas, q);
+      if (blob && blob.size <= MAX_BYTES) {
+        return { blob, compressed: true };
+      }
+    }
+
+    throw new Error('Still over 6 MB after compression');
+  }
+
+  function blobToDataUrl(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Read failed'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function getSavedPhotos(): StoredGuestPhoto[] {
+    try {
+      return JSON.parse(localStorage.getItem(GUEST_PHOTOS_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function renderGuestPhotos() {
+    const photos = getSavedPhotos();
+    if (!uploadsWrap || !uploadsGrid) return;
+
+    if (photos.length === 0) {
+      uploadsWrap.classList.add('hidden');
+      uploadsGrid.innerHTML = '';
+      return;
+    }
+
+    uploadsWrap.classList.remove('hidden');
+    uploadsGrid.innerHTML = photos
+      .map(
+        (p) => `
+        <figure
+          class="gallery-frame js-lightbox-photo"
+          data-full-src="${p.dataUrl}"
+          data-caption="${p.name.replace(/"/g, '&quot;')} (${p.sizeMB} MB)"
+          data-filename="${p.name.replace(/"/g, '&quot;')}"
+          tabindex="0"
+          role="button"
+          aria-label="View full size: ${p.name.replace(/"/g, '&quot;')}"
+        >
+          <img src="${p.dataUrl}" alt="Guest upload: ${p.name.replace(/"/g, '&quot;')}" loading="lazy" />
+          <figcaption>${p.name} (${p.sizeMB} MB)</figcaption>
+        </figure>
+      `
+      )
+      .join('');
+  }
+
+  async function handleFileBatch(files: File[], isCameraCapture: boolean) {
+    if (files.length === 0) return;
+
+    const currentPhotos = getSavedPhotos();
+    let addedCount = 0;
+
+    for (const file of files) {
+      const displayName =
+        isCameraCapture && (!file.name || file.name === 'image.jpg')
+          ? `wedding-snap-${Date.now()}.jpg`
+          : file.name;
+
+      if (!file.type.startsWith('image/')) {
+        setStatus(`"${displayName}" is not an image file.`, true);
+        continue;
+      }
+
+      try {
+        if (file.size > MAX_BYTES) {
+          setStatus(`"${displayName}" is over 6 MB — optimizing under 6 MB...`);
+        } else {
+          setStatus(`Adding "${displayName}"...`);
+        }
+
+        const { blob, compressed } = await ensureUnder6MB(file);
+        const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+        const dataUrl = await blobToDataUrl(blob);
+
+        currentPhotos.unshift({
+          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          dataUrl,
+          name: displayName,
+          sizeMB,
+        });
+        addedCount++;
+
+        setStatus(
+          compressed
+            ? `Optimized "${displayName}" to ${sizeMB} MB and added to gallery preview!`
+            : `Added "${displayName}" (${sizeMB} MB) to gallery preview!`
+        );
+      } catch {
+        setStatus(
+          `"${displayName}" could not be brought under 6 MB. Please choose a smaller photo.`,
+          true
+        );
+      }
+    }
+
+    if (addedCount > 0) {
+      try {
+        localStorage.setItem(GUEST_PHOTOS_KEY, JSON.stringify(currentPhotos.slice(0, 8)));
+        renderGuestPhotos();
+      } catch {
+        setStatus('Preview added for this session (browser storage full for saving older previews).');
+      }
+    }
+  }
+
+  uploadInput?.addEventListener('change', async () => {
+    const files = Array.from(uploadInput.files || []);
+    uploadInput.value = '';
+    await handleFileBatch(files, false);
+  });
+
+  cameraInput?.addEventListener('change', async () => {
+    const files = Array.from(cameraInput.files || []);
+    cameraInput.value = '';
+    await handleFileBatch(files, true);
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    localStorage.removeItem(GUEST_PHOTOS_KEY);
+    renderGuestPhotos();
+    setStatus('Cleared saved test photos.');
+  });
+
+  renderGuestPhotos();
+</script>
+
+<style>
+  .upload-card {
+    background: var(--card-white);
+    border: 1.5px solid var(--border-lilac);
+    border-radius: 22px;
+    padding: 24px;
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    box-shadow: 0 14px 34px rgba(45, 22, 69, 0.06);
+  }
+
+  .upload-copy {
+    max-width: 560px;
+  }
+
+  .upload-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--plum-mid);
+    background: var(--card-lilac);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  .upload-copy h3 {
+    font-size: 1.65rem;
+    margin-bottom: 6px;
+  }
+
+  .upload-copy p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+  }
+
+  .upload-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .upload-btn-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .upload-trigger-btn {
+    min-height: 48px;
+    padding: 13px 22px;
+  }
+
+  .visually-hidden-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .upload-status {
+    margin: 0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--plum-mid);
+  }
+
+  .upload-status.is-error {
+    color: #b91c1c;
+  }
+
+  .guest-uploads-wrap {
+    margin-bottom: 36px;
+  }
+
+  .guest-uploads-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .guest-uploads-header h3 {
+    font-size: 1.55rem;
+  }
+
+  .clear-photos-btn {
+    background: none;
+    border: none;
+    color: #b91c1c;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    min-width: 0;
+  }
+
+  :global(.gallery-frame) {
+    margin: 0;
+    min-width: 0;
+    border-radius: 20px;
+    overflow: hidden;
+    background: var(--card-white);
+    border: 1px solid var(--border-lilac);
+    box-shadow: 0 14px 32px rgba(45, 22, 69, 0.08);
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  :global(.gallery-frame:hover) {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 38px rgba(45, 22, 69, 0.13);
+  }
+
+  :global(.gallery-frame img) {
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    display: block;
+  }
+
+  :global(.gallery-frame figcaption) {
+    padding: 12px 16px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--plum-deep);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  /* Full-View Lightbox Modal */
+  .lightbox-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(24, 11, 38, 0.84);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 80;
+  }
+
+  .lightbox-panel {
+    background: var(--card-white);
+    border: 1px solid var(--border-lilac);
+    border-radius: 22px;
+    max-width: 920px;
+    width: 100%;
+    max-height: 92vh;
+    padding: 18px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+  }
+
+  .lightbox-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .lightbox-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .lightbox-caption {
+    margin: 0;
+    font-weight: 700;
+    color: var(--plum-deep);
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+  }
+
+  .lightbox-counter {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--plum-mid);
+    background: var(--card-lilac);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .lightbox-close {
+    background: var(--card-lilac);
+    color: var(--plum-deep);
+    border: 1px solid var(--border-lilac);
+    border-radius: 999px;
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .lightbox-stage {
+    background: var(--bg-lavender);
+    border-radius: 14px;
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex: 1;
+    min-height: 220px;
+  }
+
+  .lightbox-stage img {
+    max-width: 100%;
+    max-height: 68vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 8px;
+    display: block;
+  }
+
+  .lightbox-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .lightbox-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .lightbox-dl-status {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--plum-mid);
+  }
+
+  @media (max-width: 860px) {
+    .gallery-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .upload-controls,
+    .upload-btn-row {
+      width: 100%;
+    }
+
+    .upload-trigger-btn {
+      flex: 1 1 auto;
+    }
+
+    .lightbox-actions {
+      justify-content: center;
+    }
+  }
+</style>

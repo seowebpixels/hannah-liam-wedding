@@ -1,0 +1,10 @@
+---
+// src/pages/venue.astro
+import BaseLayout from '../layouts/BaseLayout.astro';
+import VenueSection from '../components/VenueSection.astro';
+import { weddingConfig } from '../data/wedding';
+---
+
+<BaseLayout title={`Venue & Directions | ${weddingConfig.coupleNames}`}>
+  <VenueSection isStandalonePage={true} />
+</BaseLayout>

@@ -1,0 +1,10 @@
+---
+// src/pages/menu.astro
+import BaseLayout from '../layouts/BaseLayout.astro';
+import MenuSection from '../components/MenuSection.astro';
+import { weddingConfig } from '../data/wedding';
+---
+
+<BaseLayout title={`Wedding Menu | ${weddingConfig.coupleNames}`}>
+  <MenuSection isStandalonePage={true} />
+</BaseLayout>
