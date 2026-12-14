@@ -12,8 +12,15 @@ const emailBodyBase = `Join us to celebrate ${coupleLabel} on ${dateDisplay} at 
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <p class="footer-couple">{coupleLabel} • {dateDisplay}</p>
-    <p class="footer-venue">{venueName} • We can't wait to celebrate with you!</p>
+    <div class="footer-couple-group">
+      <p class="footer-couple">{coupleLabel}</p>
+      <p class="footer-date">{dateDisplay}</p>
+    </div>
+
+    <div class="footer-venue-group">
+      <p class="footer-venue">{venueName}</p>
+      <p class="footer-tagline">We can't wait to celebrate with you!</p>
+    </div>
 
     <div class="footer-actions">
       <button type="button" class="btn-whatsapp js-wa-share">
@@ -21,6 +28,7 @@ const emailBodyBase = `Join us to celebrate ${coupleLabel} on ${dateDisplay} at 
       </button>
       <a
         id="footer-email-share"
+        data-couple={coupleLabel}
         href={`mailto:?subject=${emailSubject}&body=${encodeURIComponent(emailBodyBase)}`}
         class="btn-email-share"
       >
@@ -30,12 +38,12 @@ const emailBodyBase = `Join us to celebrate ${coupleLabel} on ${dateDisplay} at 
 
     <div class="footer-divider"></div>
 
-    <p class="footer-credit">
-      Digital Wedding Invitation crafted by
-      <a href="https://webdesignpros.co.za" target="_blank" rel="noopener noreferrer">
+    <div class="footer-credit">
+      <span>Digital Wedding Invitation crafted by</span>
+      <a href="https://webdesignpros.co.za" target="_blank" rel="noopener">
         Web Design Pros
       </a>
-    </p>
+    </div>
   </div>
 </footer>
 
@@ -64,14 +72,39 @@ const emailBodyBase = `Join us to celebrate ${coupleLabel} on ${dateDisplay} at 
     margin: 0 auto;
   }
 
+  .footer-couple-group {
+    margin-bottom: 14px;
+  }
+
   .footer-couple {
-    margin: 0 0 6px;
-    font-size: 1.55rem;
+    margin: 0 0 4px;
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.2;
     font-family: var(--font-display, Georgia, serif);
   }
 
+  .footer-date {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--lavender-soft, #ddd6fe);
+  }
+
+  .footer-venue-group {
+    margin-bottom: 24px;
+  }
+
   .footer-venue {
-    margin: 0 0 22px;
+    margin: 0 0 4px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .footer-tagline {
+    margin: 0;
     font-size: 0.9rem;
     color: var(--lavender-soft, #ddd6fe);
   }
@@ -112,7 +145,11 @@ const emailBodyBase = `Join us to celebrate ${coupleLabel} on ${dateDisplay} at 
   }
 
   .footer-credit {
-    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
     font-size: 0.84rem;
     color: var(--lavender-soft, #ddd6fe);
   }
@@ -121,5 +158,10 @@ const emailBodyBase = `Join us to celebrate ${coupleLabel} on ${dateDisplay} at 
     color: #ffffff;
     font-weight: 700;
     text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .footer-credit a:hover {
+    color: var(--lavender-soft, #ddd6fe);
   }
 </style>
