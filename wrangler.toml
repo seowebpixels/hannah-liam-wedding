@@ -1,0 +1,12 @@
+name = "hannah-liam-wedding-demo"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-09-02"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "wedding-platform-db"
+database_id = "557d57c3-b4c4-438b-9afd-4f68ed4bfb3e"
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "wedding-platform-media"

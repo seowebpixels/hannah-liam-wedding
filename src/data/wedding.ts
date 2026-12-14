@@ -43,6 +43,8 @@ export interface FaqItem {
 }
 
 export const weddingConfig = {
+  weddingId: "wed_hannah_liam_2027",
+  weddingSlug: "hannah-liam-2027",
   couple: {
     first: "Hannah",
     second: "Liam",

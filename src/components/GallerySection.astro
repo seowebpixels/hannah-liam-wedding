@@ -5,11 +5,20 @@ import { galleryPhotos } from '../data/wedding';
 interface Props {
   altBackground?: boolean;
   isStandalonePage?: boolean;
+  weddingSlug?: string;
 }
-const { altBackground = false, isStandalonePage = false } = Astro.props;
+const {
+  altBackground = false,
+  isStandalonePage = false,
+  weddingSlug = 'hannah-liam-2027',
+} = Astro.props;
 ---
 
-<section class:list={['section-block', { 'alt-tint': altBackground }]} id="gallery">
+<section
+  class:list={['section-block', { 'alt-tint': altBackground }]}
+  id="gallery"
+  data-wedding-slug={weddingSlug}
+>
   <div class="container">
     <div class="section-heading">
       <span class="pill-badge">ENGAGEMENT MEMORIES &amp; GUEST SNAPSHOTS</span>
@@ -28,6 +37,25 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
       </div>
 
       <div class="upload-controls">
+        <div class="upload-meta-row">
+          <input
+            type="text"
+            id="gallery-uploader-name"
+            class="upload-text-input"
+            placeholder="Your name (optional)"
+            maxlength="80"
+            aria-label="Your name"
+          />
+          <input
+            type="text"
+            id="gallery-photo-caption"
+            class="upload-text-input"
+            placeholder="Caption (optional)"
+            maxlength="140"
+            aria-label="Photo caption"
+          />
+        </div>
+
         <div class="upload-btn-row">
           <label for="gallery-upload-input" class="btn-plum upload-trigger-btn">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -40,7 +68,7 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
           <input
             type="file"
             id="gallery-upload-input"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             multiple
             class="visually-hidden-input"
           />
@@ -55,7 +83,7 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
           <input
             type="file"
             id="gallery-camera-input"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             capture="environment"
             class="visually-hidden-input"
           />
@@ -67,13 +95,11 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
       </div>
     </div>
 
-    <!-- Guest Uploaded Previews (Demo Local Storage) -->
+    <!-- Guest Uploaded Photos (Backed by R2 + D1) -->
     <div id="guest-uploads-wrap" class="guest-uploads-wrap hidden">
       <div class="guest-uploads-header">
-        <h3>Recently Added Guest Photos</h3>
-        <button type="button" id="clear-guest-photos-btn" class="clear-photos-btn">
-          Clear Test Photos
-        </button>
+        <h3>Guest Snapshots</h3>
+        <span id="gallery-storage-summary" class="storage-summary-badge"></span>
       </div>
       <div id="guest-uploads-grid" class="gallery-grid"></div>
     </div>
@@ -133,14 +159,18 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
 <script>
   const MAX_BYTES = 6 * 1024 * 1024; // 6 MB
   const MAX_EDGE = 2800;
-  const GUEST_PHOTOS_KEY = 'wdp_wedding_demo_guest_photos_v1';
+
+  const sectionEl = document.getElementById('gallery');
+  const weddingSlug = sectionEl?.dataset.weddingSlug || 'hannah-liam-2027';
 
   const uploadInput = document.getElementById('gallery-upload-input') as HTMLInputElement | null;
   const cameraInput = document.getElementById('gallery-camera-input') as HTMLInputElement | null;
+  const uploaderNameInput = document.getElementById('gallery-uploader-name') as HTMLInputElement | null;
+  const photoCaptionInput = document.getElementById('gallery-photo-caption') as HTMLInputElement | null;
   const statusEl = document.getElementById('upload-status-msg');
   const uploadsWrap = document.getElementById('guest-uploads-wrap');
   const uploadsGrid = document.getElementById('guest-uploads-grid');
-  const clearBtn = document.getElementById('clear-guest-photos-btn');
+  const storageSummaryEl = document.getElementById('gallery-storage-summary');
 
   // Lightbox elements
   const lightboxEl = document.getElementById('photo-lightbox');
@@ -156,17 +186,39 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
   let activePhoto: { src: string; caption: string; filename: string } | null = null;
   let currentLightboxIndex = -1;
 
-  interface StoredGuestPhoto {
+  interface ApiGalleryPhoto {
     id: string;
-    dataUrl: string;
-    name: string;
-    sizeMB: string;
+    url: string;
+    fileName: string;
+    fileSize: number;
+    uploadedBy: string | null;
+    caption: string | null;
+  }
+
+  interface StorageStats {
+    weddingUsedBytes: number;
+    weddingCapBytes: number;
+  }
+
+  function escapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   function setStatus(msg: string, isError = false) {
     if (!statusEl) return;
     statusEl.textContent = msg;
     statusEl.classList.toggle('is-error', isError);
+  }
+
+  function updateStorageSummary(storage?: StorageStats) {
+    if (!storageSummaryEl || !storage) return;
+    const usedMB = (storage.weddingUsedBytes / (1024 * 1024)).toFixed(1);
+    const capMB = Math.round(storage.weddingCapBytes / (1024 * 1024));
+    storageSummaryEl.textContent = `${usedMB} / ${capMB} MB used`;
   }
 
   function getLightboxFrames(): HTMLElement[] {
@@ -273,7 +325,7 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
 
   function sanitizeFilename(name: string) {
     const clean = name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    return /\.(jpg|jpeg|png|webp)$/i.test(clean) ? clean : `${clean}.jpg`;
+    return /\.(jpg|jpeg|png|webp|gif)$/i.test(clean) ? clean : `${clean}.jpg`;
   }
 
   lightboxDownloadBtn?.addEventListener('click', async () => {
@@ -331,9 +383,10 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
     });
   }
 
-  async function ensureUnder6MB(file: File): Promise<{ blob: Blob; compressed: boolean }> {
+  async function ensureUnder6MB(file: File): Promise<{ blob: Blob; ext: string; compressed: boolean }> {
+    const extMatch = file.name.split('.').pop()?.toLowerCase() || 'jpg';
     if (file.size <= MAX_BYTES) {
-      return { blob: file, compressed: false };
+      return { blob: file, ext: extMatch, compressed: false };
     }
 
     const img = await loadImageFromFile(file);
@@ -360,32 +413,14 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
     for (const q of qualities) {
       const blob = await canvasToBlob(canvas, q);
       if (blob && blob.size <= MAX_BYTES) {
-        return { blob, compressed: true };
+        return { blob, ext: 'jpg', compressed: true };
       }
     }
 
     throw new Error('Still over 6 MB after compression');
   }
 
-  function blobToDataUrl(blob: Blob): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result || ''));
-      reader.onerror = () => reject(new Error('Read failed'));
-      reader.readAsDataURL(blob);
-    });
-  }
-
-  function getSavedPhotos(): StoredGuestPhoto[] {
-    try {
-      return JSON.parse(localStorage.getItem(GUEST_PHOTOS_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  }
-
-  function renderGuestPhotos() {
-    const photos = getSavedPhotos();
+  function renderGuestPhotos(photos: ApiGalleryPhoto[]) {
     if (!uploadsWrap || !uploadsGrid) return;
 
     if (photos.length === 0) {
@@ -396,30 +431,49 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
 
     uploadsWrap.classList.remove('hidden');
     uploadsGrid.innerHTML = photos
-      .map(
-        (p) => `
-        <figure
-          class="gallery-frame js-lightbox-photo"
-          data-full-src="${p.dataUrl}"
-          data-caption="${p.name.replace(/"/g, '&quot;')} (${p.sizeMB} MB)"
-          data-filename="${p.name.replace(/"/g, '&quot;')}"
-          tabindex="0"
-          role="button"
-          aria-label="View full size: ${p.name.replace(/"/g, '&quot;')}"
-        >
-          <img src="${p.dataUrl}" alt="Guest upload: ${p.name.replace(/"/g, '&quot;')}" loading="lazy" />
-          <figcaption>${p.name} (${p.sizeMB} MB)</figcaption>
-        </figure>
-      `
-      )
+      .map((p) => {
+        const sizeMB = (p.fileSize / (1024 * 1024)).toFixed(2);
+        const label = p.caption
+          ? `${p.caption}${p.uploadedBy ? ` — ${p.uploadedBy}` : ''}`
+          : `${p.uploadedBy ? `${p.uploadedBy}: ` : ''}${p.fileName} (${sizeMB} MB)`;
+
+        return `
+          <figure
+            class="gallery-frame js-lightbox-photo"
+            data-full-src="${escapeHtml(p.url)}"
+            data-caption="${escapeHtml(label)}"
+            data-filename="${escapeHtml(p.fileName)}"
+            tabindex="0"
+            role="button"
+            aria-label="View full size: ${escapeHtml(label)}"
+          >
+            <img src="${escapeHtml(p.url)}" alt="${escapeHtml(label)}" loading="lazy" />
+            <figcaption>${escapeHtml(label)}</figcaption>
+          </figure>
+        `;
+      })
       .join('');
+  }
+
+  async function loadGalleryFromServer() {
+    try {
+      const res = await fetch(`/api/gallery?slug=${encodeURIComponent(weddingSlug)}`);
+      const data = await res.json();
+      if (!res.ok || !data?.ok) return;
+
+      renderGuestPhotos(Array.isArray(data.photos) ? data.photos : []);
+      updateStorageSummary(data.storage);
+    } catch {
+      // Keep page functional even if offline or previewing static assets
+    }
   }
 
   async function handleFileBatch(files: File[], isCameraCapture: boolean) {
     if (files.length === 0) return;
 
-    const currentPhotos = getSavedPhotos();
-    let addedCount = 0;
+    const uploadedBy = uploaderNameInput?.value.trim() || '';
+    const caption = photoCaptionInput?.value.trim() || '';
+    let uploadedCount = 0;
 
     for (const file of files) {
       const displayName =
@@ -436,26 +490,38 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
         if (file.size > MAX_BYTES) {
           setStatus(`"${displayName}" is over 6 MB — optimizing under 6 MB...`);
         } else {
-          setStatus(`Adding "${displayName}"...`);
+          setStatus(`Uploading "${displayName}"...`);
         }
 
-        const { blob, compressed } = await ensureUnder6MB(file);
-        const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
-        const dataUrl = await blobToDataUrl(blob);
+        const { blob, ext, compressed } = await ensureUnder6MB(file);
+        const uploadFileName = compressed
+          ? `${displayName.replace(/\.[^/.]+$/, '')}.${ext}`
+          : displayName;
 
-        currentPhotos.unshift({
-          id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-          dataUrl,
-          name: displayName,
-          sizeMB,
+        const formData = new FormData();
+        formData.append('photo', blob, uploadFileName);
+        formData.append('weddingSlug', weddingSlug);
+        if (uploadedBy) formData.append('uploadedBy', uploadedBy);
+        if (caption) formData.append('caption', caption);
+
+        const res = await fetch('/api/gallery', {
+          method: 'POST',
+          body: formData,
         });
-        addedCount++;
 
-        setStatus(
-          compressed
-            ? `Optimized "${displayName}" to ${sizeMB} MB and added to gallery preview!`
-            : `Added "${displayName}" (${sizeMB} MB) to gallery preview!`
-        );
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok || !payload?.ok) {
+          setStatus(payload?.error || `Could not upload "${displayName}".`, true);
+          if (payload?.code === 'WEDDING_CAP_REACHED' || payload?.code === 'GLOBAL_CAP_REACHED') {
+            break;
+          }
+          continue;
+        }
+
+        const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+        updateStorageSummary(payload.storage);
+        uploadedCount++;
+        setStatus(`Uploaded "${uploadFileName}" (${sizeMB} MB) to the gallery!`);
       } catch {
         setStatus(
           `"${displayName}" could not be brought under 6 MB. Please choose a smaller photo.`,
@@ -464,13 +530,8 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
       }
     }
 
-    if (addedCount > 0) {
-      try {
-        localStorage.setItem(GUEST_PHOTOS_KEY, JSON.stringify(currentPhotos.slice(0, 8)));
-        renderGuestPhotos();
-      } catch {
-        setStatus('Preview added for this session (browser storage full for saving older previews).');
-      }
+    if (uploadedCount > 0) {
+      await loadGalleryFromServer();
     }
   }
 
@@ -486,13 +547,7 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
     await handleFileBatch(files, true);
   });
 
-  clearBtn?.addEventListener('click', () => {
-    localStorage.removeItem(GUEST_PHOTOS_KEY);
-    renderGuestPhotos();
-    setStatus('Cleared saved test photos.');
-  });
-
-  renderGuestPhotos();
+  loadGalleryFromServer();
 </script>
 
 <style>
@@ -544,6 +599,25 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
     gap: 10px;
   }
 
+  .upload-meta-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .upload-text-input {
+    flex: 1 1 150px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-lilac);
+    background: var(--bg-lavender);
+    color: var(--plum-deep);
+    font-family: inherit;
+    font-size: 0.86rem;
+  }
+
   .upload-btn-row {
     display: flex;
     align-items: center;
@@ -585,21 +659,20 @@ const { altBackground = false, isStandalonePage = false } = Astro.props;
     justify-content: space-between;
     gap: 12px;
     margin-bottom: 16px;
+    flex-wrap: wrap;
   }
 
   .guest-uploads-header h3 {
     font-size: 1.55rem;
   }
 
-  .clear-photos-btn {
-    background: none;
-    border: none;
-    color: #b91c1c;
-    font-family: inherit;
-    font-size: 0.85rem;
+  .storage-summary-badge {
+    font-size: 0.8rem;
     font-weight: 700;
-    text-decoration: underline;
-    cursor: pointer;
+    color: var(--plum-mid);
+    background: var(--card-lilac);
+    padding: 4px 10px;
+    border-radius: 999px;
   }
 
   .gallery-grid {
