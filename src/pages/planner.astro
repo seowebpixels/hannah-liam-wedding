@@ -674,6 +674,13 @@
           .replace(/"/g, '&quot;');
       }
 
+      function cleanCsvCell(value) {
+        return String(value ?? '')
+          .replace(/[\u2013\u2014]/g, '-')
+          .replace(/[\u2018\u2019]/g, "'")
+          .replace(/[\u201C\u201D]/g, '"');
+      }
+
       async function loadDashboard(pin) {
         const res = await fetch('/api/planner?slug=hannah-liam-2027', {
           headers: { 'x-planner-pin': pin },
@@ -947,13 +954,17 @@
           }
         }
 
-        const csv = rows
+        const csvBody = rows
           .map((row) =>
-            row.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
+            row
+              .map((cell) => `"${cleanCsvCell(cell).replace(/"/g, '""')}"`)
+              .join(',')
           )
-          .join('\n');
+          .join('\r\n');
 
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob(['\uFEFF', csvBody], {
+          type: 'text/csv;charset=utf-8;',
+        });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
