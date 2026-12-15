@@ -340,6 +340,26 @@
         vertical-align: top;
       }
 
+      .guest-line {
+        line-height: 1.5;
+        white-space: nowrap;
+      }
+
+      .guest-line + .guest-line {
+        margin-top: 4px;
+      }
+
+      .diet-tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: #fef3c7;
+        color: #78350f;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
       .badge {
         display: inline-block;
         padding: 3px 9px;
@@ -521,7 +541,7 @@
           <div class="section-header">
             <div>
               <h2 class="section-title">RSVPs &amp; Guest Details</h2>
-              <p class="section-sub">Live responses from D1</p>
+              <p class="section-sub">Condensed kitchen view (full descriptions included in CSV export)</p>
             </div>
             <button id="export-csv-btn" type="button" class="btn btn-primary">Export CSV</button>
           </div>
@@ -578,6 +598,49 @@
       const lockBtn = document.getElementById('lock-btn');
       const exportCsvBtn = document.getElementById('export-csv-btn');
 
+      // Maps full menu descriptions into crisp 1-2 word kitchen tags
+      const DISH_ALIASES = [
+        { match: 'lionfish', label: 'Lionfish' },
+        { match: 'beet', label: 'Beet Salad' },
+        { match: 'citrus salad', label: 'Beet Salad' },
+        { match: 'caprese', label: 'Caprese' },
+        { match: 'burrata', label: 'Burrata' },
+        { match: 'carpaccio', label: 'Carpaccio' },
+        { match: 'ribeye', label: 'Ribeye' },
+        { match: 'fillet', label: 'Beef Fillet' },
+        { match: 'salmon', label: 'Salmon' },
+        { match: 'duck', label: 'Duck' },
+        { match: 'risotto', label: 'Risotto' },
+        { match: 'gnocchi', label: 'Gnocchi' },
+        { match: 'torte', label: 'Chocolate Torte' },
+        { match: 'tiramisu', label: 'Tiramisu' },
+        { match: 'brûlée', label: 'Crème Brûlée' },
+        { match: 'brulee', label: 'Crème Brûlée' },
+        { match: 'panna cotta', label: 'Panna Cotta' },
+        { match: 'cheesecake', label: 'Cheesecake' },
+      ];
+
+      function shortenDish(raw) {
+        const text = String(raw || '').trim();
+        if (!text) return '';
+        const lower = text.toLowerCase();
+
+        for (const entry of DISH_ALIASES) {
+          if (lower.includes(entry.match)) {
+            return entry.label;
+          }
+        }
+
+        // Automatic fallback for new client menus: drop sides/adjectives and keep 1-2 core words
+        const cleaned = text
+          .split(/\s+(?:with|and|in|on|over|served)\s+/i)[0]
+          .replace(/^(pan-seared|herb-crusted|slow-roasted|chargrilled|crispy|braised|roasted|grilled|seared|dark|fresh)\s+/i, '')
+          .trim();
+
+        const words = cleaned.split(/\s+/);
+        return words.slice(-2).join(' ');
+      }
+
       function formatBytes(bytes) {
         const mb = Number(bytes || 0) / (1024 * 1024);
         return `${mb.toFixed(1)} MB`;
@@ -631,9 +694,23 @@
         const pct = Math.min(100, Math.round((data.stats.usedBytes / data.stats.capBytes) * 100));
         document.getElementById('storage-bar').style.width = `${pct}%`;
 
-        // Meals summary
+        latestRsvps = data.rsvps || [];
+
+        // Condensed Meals summary
+        const shortMealCounts = {};
+        for (const r of latestRsvps) {
+          for (const g of r.guests || []) {
+            for (const rawItem of [g.starter, g.main_course, g.dessert]) {
+              const tag = shortenDish(rawItem);
+              if (tag) {
+                shortMealCounts[tag] = (shortMealCounts[tag] || 0) + 1;
+              }
+            }
+          }
+        }
+
         const mealsEl = document.getElementById('meals-list');
-        const mealEntries = Object.entries(data.stats.meals || {});
+        const mealEntries = Object.entries(shortMealCounts);
         if (mealEntries.length === 0) {
           mealsEl.innerHTML = '<span class="stat-sub">No meal selections recorded yet.</span>';
         } else {
@@ -645,8 +722,7 @@
             .join('');
         }
 
-        // RSVPs table
-        latestRsvps = data.rsvps || [];
+        // RSVPs table with compact single-line guest meals
         const tbody = document.getElementById('rsvps-tbody');
         if (latestRsvps.length === 0) {
           tbody.innerHTML = '<tr><td colspan="5">No RSVPs yet.</td></tr>';
@@ -655,9 +731,15 @@
             .map((r) => {
               const guestDetails = (r.guests || [])
                 .map((g) => {
-                  const courses = [g.starter, g.main_course, g.dessert].filter(Boolean).join(', ');
-                  const diet = g.dietary && g.dietary !== 'None' ? ` [${g.dietary}]` : '';
-                  return `<div><strong>${escapeHtml(g.guest_name)}</strong>${courses ? ` — ${escapeHtml(courses)}` : ''}${escapeHtml(diet)}</div>`;
+                  const shortCourses = [g.starter, g.main_course, g.dessert]
+                    .map(shortenDish)
+                    .filter(Boolean)
+                    .join(' | ');
+                  const dietBadge =
+                    g.dietary && g.dietary !== 'None'
+                      ? `<span class="diet-tag">${escapeHtml(g.dietary)}</span>`
+                      : '';
+                  return `<div class="guest-line"><strong>${escapeHtml(g.guest_name)}</strong>${shortCourses ? ` — ${escapeHtml(shortCourses)}` : ''}${dietBadge}</div>`;
                 })
                 .join('');
 
