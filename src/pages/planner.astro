@@ -15,6 +15,7 @@
       rel="stylesheet"
     />
     <style is:global>
+      /* Co-ordinate these variables per client wedding theme in prod */
       :root {
         --navy: #162b4d;
         --navy-hover: #1f3c6b;
@@ -78,6 +79,7 @@
 
       .header-actions {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 10px;
       }
@@ -88,6 +90,12 @@
         background: rgba(255, 255, 255, 0.1);
         padding: 6px 14px;
         border-radius: 999px;
+      }
+
+      .updated-label {
+        font-size: 11px;
+        color: var(--champagne);
+        opacity: 0.8;
       }
 
       /* Layout Container */
@@ -112,12 +120,17 @@
         transition: all 0.15s ease;
       }
 
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+
       .btn-primary {
         background: var(--navy);
         color: var(--cream);
       }
 
-      .btn-primary:hover {
+      .btn-primary:hover:not(:disabled) {
         background: var(--navy-hover);
       }
 
@@ -128,7 +141,7 @@
         text-transform: uppercase;
       }
 
-      .btn-outline-gold:hover {
+      .btn-outline-gold:hover:not(:disabled) {
         background: var(--gold);
         color: var(--navy);
       }
@@ -139,7 +152,7 @@
         color: #b02a1e;
       }
 
-      .btn-danger:hover {
+      .btn-danger:hover:not(:disabled) {
         background: #fee2e2;
       }
 
@@ -434,7 +447,9 @@
           <h1 class="title">Planner Dashboard</h1>
         </div>
         <div id="header-actions" class="header-actions hidden">
+          <span id="updated-label" class="updated-label"></span>
           <span id="wedding-label" class="wedding-pill">Hannah &amp; Liam</span>
+          <button id="refresh-btn" type="button" class="btn btn-outline-gold">Refresh</button>
           <button id="lock-btn" type="button" class="btn btn-outline-gold">Lock</button>
         </div>
       </div>
@@ -558,6 +573,8 @@
       const pinError = document.getElementById('pin-error');
       const dashboard = document.getElementById('dashboard');
       const headerActions = document.getElementById('header-actions');
+      const updatedLabel = document.getElementById('updated-label');
+      const refreshBtn = document.getElementById('refresh-btn');
       const lockBtn = document.getElementById('lock-btn');
       const exportCsvBtn = document.getElementById('export-csv-btn');
 
@@ -577,6 +594,7 @@
       async function loadDashboard(pin) {
         const res = await fetch('/api/planner?slug=hannah-liam-2027', {
           headers: { 'x-planner-pin': pin },
+          cache: 'no-store',
         });
         const data = await res.json();
 
@@ -590,6 +608,13 @@
         pinGate.classList.add('hidden');
         dashboard.classList.remove('hidden');
         headerActions.classList.remove('hidden');
+
+        const now = new Date();
+        updatedLabel.textContent = `Updated ${now.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        })}`;
 
         document.getElementById('wedding-label').textContent =
           `${data.wedding.couple_names} (${data.wedding.wedding_date})`;
@@ -729,6 +754,20 @@
         } catch (err) {
           pinError.textContent = err.message || 'Invalid PIN.';
           pinError.classList.remove('hidden');
+        }
+      });
+
+      refreshBtn.addEventListener('click', async () => {
+        if (!currentPin) return;
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = 'Refreshing...';
+        try {
+          await loadDashboard(currentPin);
+        } catch (err) {
+          alert(err.message || 'Refresh failed.');
+        } finally {
+          refreshBtn.disabled = false;
+          refreshBtn.textContent = 'Refresh';
         }
       });
 
