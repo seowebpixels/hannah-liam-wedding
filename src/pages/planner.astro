@@ -326,18 +326,24 @@
       }
 
       th {
-        padding: 10px 12px 10px 0;
+        padding: 10px 24px 10px 0;
         border-bottom: 1px solid var(--border);
         font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.06em;
         opacity: 0.72;
+        white-space: nowrap;
       }
 
       td {
-        padding: 12px 12px 12px 0;
+        padding: 14px 24px 14px 0;
         border-bottom: 1px solid var(--champagne);
         vertical-align: top;
+      }
+
+      th:last-child,
+      td:last-child {
+        padding-right: 0;
       }
 
       .guest-line {
@@ -346,6 +352,14 @@
       }
 
       .guest-line + .guest-line {
+        margin-top: 4px;
+      }
+
+      .note-line {
+        line-height: 1.5;
+      }
+
+      .note-line + .note-line {
         margin-top: 4px;
       }
 
@@ -367,6 +381,7 @@
         font-size: 11px;
         font-weight: 600;
         text-transform: uppercase;
+        white-space: nowrap;
       }
 
       .badge-approved {
@@ -598,7 +613,7 @@
       const lockBtn = document.getElementById('lock-btn');
       const exportCsvBtn = document.getElementById('export-csv-btn');
 
-      // Maps full menu descriptions into crisp 1-2 word kitchen tags
+      // Maps full menu descriptions into crisp 1-3 word kitchen tags
       const DISH_ALIASES = [
         { match: 'lionfish', label: 'Lionfish' },
         { match: 'beet', label: 'Beet Salad' },
@@ -606,6 +621,8 @@
         { match: 'caprese', label: 'Caprese' },
         { match: 'burrata', label: 'Burrata' },
         { match: 'carpaccio', label: 'Carpaccio' },
+        { match: 'rack of lamb', label: 'Rack of Lamb' },
+        { match: 'lamb', label: 'Rack of Lamb' },
         { match: 'ribeye', label: 'Ribeye' },
         { match: 'fillet', label: 'Beef Fillet' },
         { match: 'salmon', label: 'Salmon' },
@@ -631,13 +648,16 @@
           }
         }
 
-        // Automatic fallback for new client menus: drop sides/adjectives and keep 1-2 core words
+        // Automatic fallback for new client menus: drop sides/adjectives without leaving dangling "of ..."
         const cleaned = text
           .split(/\s+(?:with|and|in|on|over|served)\s+/i)[0]
           .replace(/^(pan-seared|herb-crusted|slow-roasted|chargrilled|crispy|braised|roasted|grilled|seared|dark|fresh)\s+/i, '')
           .trim();
 
         const words = cleaned.split(/\s+/);
+        if (words.length >= 3 && words[words.length - 2].toLowerCase() === 'of') {
+          return words.slice(-3).join(' ');
+        }
         return words.slice(-2).join(' ');
       }
 
@@ -722,7 +742,7 @@
             .join('');
         }
 
-        // RSVPs table with compact single-line guest meals
+        // RSVPs table with compact single-line guest meals & stacked song/note lines
         const tbody = document.getElementById('rsvps-tbody');
         if (latestRsvps.length === 0) {
           tbody.innerHTML = '<tr><td colspan="5">No RSVPs yet.</td></tr>';
@@ -743,12 +763,10 @@
                 })
                 .join('');
 
-              const notes = [
-                r.song_request ? `Song: ${r.song_request}` : '',
-                r.guest_note ? `Note: ${r.guest_note}` : '',
-              ]
-                .filter(Boolean)
-                .join(' • ');
+              const noteLines = [
+                r.song_request ? `<div class="note-line"><strong>Song:</strong> ${escapeHtml(r.song_request)}</div>` : '',
+                r.guest_note ? `<div class="note-line"><strong>Note:</strong> ${escapeHtml(r.guest_note)}</div>` : '',
+              ].filter(Boolean);
 
               return `
                 <tr>
@@ -763,7 +781,7 @@
                   </td>
                   <td><strong>${Number(r.guest_count || 0)}</strong></td>
                   <td>${guestDetails || '—'}</td>
-                  <td>${notes ? escapeHtml(notes) : '—'}</td>
+                  <td>${noteLines.length > 0 ? noteLines.join('') : '—'}</td>
                 </tr>
               `;
             })
